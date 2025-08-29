@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Salas de Aula - CRUD</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+        }
+
+        h1 {
+            color: #333;
+        }
+
+        form {
+            margin-bottom: 20px;
+        }
+
+        input,
+        button {
+            margin: 5px;
+            padding: 8px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th,
+        td {
+            border: 1px solid #ccc;
+            padding: 10px;
+            text-align: center;
+        }
+
+        th {
+            background: #eee;
+        }
+
+        .btn {
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Gerenciamento de Salas de Aula</h1>
+
+    <!-- Formulário para inserir sala -->
+    <h2>Adicionar Sala</h2>
+    <form id="form-sala">
+        <input type="text" id="descricao" placeholder="Descrição" required>
+        <input type="text" id="localizacao" placeholder="Localização" required>
+        <input type="number" id="capacidade" placeholder="Capacidade" required>
+        <button type="submit">Adicionar</button>
+    </form>
+
+    <!-- Listagem -->
+    <h2>Salas cadastradas</h2>
+    <table id="tabela">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Descrição</th>
+                <th>Localização</th>
+                <th>Capacidade</th>
+                <th>Ações</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <script>
+        const API_URL = "http://localhost:3000/salasdeaula";
+
+        // Função para carregar salas
+        async function carregarSalas() {
+            const res = await fetch(API_URL);
+            const salas = await res.json();
+            const tbody = document.querySelector("#tabela tbody");
+            tbody.innerHTML = "";
+            salas.forEach(sala => {
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+          <td>${sala.salasdeaulaid}</td>
+          <td>${sala.descricao}</td>
+          <td>${sala.localizacao}</td>
+          <td>${sala.capacidade}</td>
+          <td>
+            <button class="btn" onclick="editarSala(${sala.salasdeaulaid})">✏️ Editar</button>
+            <button class="btn" onclick="deletarSala(${sala.salasdeaulaid})">🗑️ Excluir</button>
+          </td>
+        `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Adicionar nova sala
+        document.querySelector("#form-sala").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const descricao = document.querySelector("#descricao").value;
+            const localizacao = document.querySelector("#localizacao").value;
+            const capacidade = document.querySelector("#capacidade").value;
+
+            await fetch(API_URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ descricao, localizacao, capacidade })
+            });
+
+            e.target.reset();
+            carregarSalas();
+        });
+
+        // Editar sala
+        async function editarSala(id) {
+            const novaDescricao = prompt("Nova descrição:");
+            const novaLocalizacao = prompt("Nova localização:");
+            const novaCapacidade = prompt("Nova capacidade:");
+
+            if (novaDescricao && novaLocalizacao && novaCapacidade) {
+                await fetch(`${API_URL}/${id}`, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        descricao: novaDescricao,
+                        localizacao: novaLocalizacao,
+                        capacidade: parseInt(novaCapacidade)
+                    })
+                });
+                carregarSalas();
+            }
+        }
+
+        // Excluir sala (soft delete)
+        async function deletarSala(id) {
+            if (confirm("Deseja excluir esta sala?")) {
+                await fetch(`${API_URL}/${id}`, { method: "DELETE" });
+                carregarSalas();
+            }
+        }
+
+        // Carregar salas ao abrir página
+        carregarSalas();
+    </script>
+</body>
+
+</html>
